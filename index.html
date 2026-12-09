@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Kasku</title>
+  <meta name="description" content="Catat pemasukan dan pengeluaran toko langsung ke Google Sheets.">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Kasku">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="bg-glow" aria-hidden="true"><span></span><span></span><span></span></div>
+
+  <!-- Layar pembuka -->
+  <div id="splash" class="splash">
+    <div class="logo-mark big">Rp</div>
+    <div class="spinner" aria-label="Memuat"></div>
+  </div>
+
+  <!-- Login PIN -->
+  <section id="login" class="login hidden" aria-label="Masuk">
+    <div class="login-top">
+      <div class="logo-mark big">Rp</div>
+      <h1 id="login-title">Kasku</h1>
+      <p class="muted">Masukkan PIN untuk masuk</p>
+    </div>
+    <div class="pin-dots" id="pin-dots" aria-live="polite"></div>
+    <p class="pin-error" id="pin-error" role="alert"></p>
+    <div class="keypad" id="keypad">
+      <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+      <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+      <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+      <button data-k="del" aria-label="Hapus angka" class="key-ghost"></button>
+      <button data-k="0">0</button>
+      <button data-k="ok" aria-label="Masuk" class="key-ok"></button>
+    </div>
+    <p class="demo-hint hidden" id="demo-hint">Mode demo — PIN <b>123456</b> (pemilik) atau <b>111111</b> (karyawan)</p>
+  </section>
+
+  <!-- Aplikasi -->
+  <div id="app" class="app hidden">
+    <header class="topbar">
+      <div class="topbar-text">
+        <p class="eyebrow" id="tb-sub"></p>
+        <h1 id="tb-title">Beranda</h1>
+      </div>
+      <button class="pill-sync hidden" id="pill-queue"></button>
+      <button class="icon-btn" id="btn-refresh" aria-label="Muat ulang data"></button>
+    </header>
+    <div class="banner demo hidden" id="banner-demo">Mode demo · data contoh, tidak tersambung ke spreadsheet</div>
+
+    <main id="views">
+      <section class="view" id="view-home" data-title="Beranda"></section>
+      <section class="view hidden" id="view-history" data-title="Riwayat"></section>
+      <section class="view hidden" id="view-charts" data-title="Grafik"></section>
+      <section class="view hidden" id="view-account" data-title="Akun"></section>
+    </main>
+
+    <nav class="bottomnav" id="bottomnav" aria-label="Navigasi utama">
+      <button data-view="home" class="active"><i data-icon="home"></i><span>Beranda</span></button>
+      <button data-view="history" class="owner-only"><i data-icon="list"></i><span>Riwayat</span></button>
+      <button class="fab" id="fab" aria-label="Tambah transaksi"><i data-icon="plus"></i></button>
+      <button data-view="charts" class="owner-only"><i data-icon="chart"></i><span>Grafik</span></button>
+      <button data-view="account"><i data-icon="user"></i><span>Akun</span></button>
+    </nav>
+  </div>
+
+  <!-- Form tambah / ubah transaksi -->
+  <div class="sheet" id="sheet-form" role="dialog" aria-modal="true" aria-labelledby="form-title" hidden>
+    <div class="sheet-backdrop" data-close></div>
+    <div class="sheet-panel">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <h2 id="form-title">Tambah Transaksi</h2>
+        <button class="icon-btn" data-close aria-label="Tutup"><i data-icon="x"></i></button>
+      </div>
+      <div class="seg" id="f-jenis" role="tablist">
+        <span class="seg-thumb"></span>
+        <button data-j="in" role="tab"><i data-icon="down"></i>Pemasukan</button>
+        <button data-j="out" role="tab"><i data-icon="up"></i>Pengeluaran</button>
+      </div>
+      <label class="amount-field" for="f-nominal">
+        <span class="amount-prefix">Rp</span>
+        <input id="f-nominal" inputmode="numeric" pattern="[0-9.]*" autocomplete="off" placeholder="0" aria-label="Nominal">
+      </label>
+      <p class="field-error" id="err-nominal"></p>
+      <div class="quick" id="f-quick">
+        <button data-add="10000">+10rb</button><button data-add="20000">+20rb</button>
+        <button data-add="50000">+50rb</button><button data-add="100000">+100rb</button>
+        <button data-add="500000">+500rb</button><button data-add="0" class="quick-clear" aria-label="Kosongkan">C</button>
+      </div>
+      <p class="label">Kategori</p>
+      <div class="chips" id="f-kategori"></div>
+      <p class="field-error" id="err-kategori"></p>
+      <p class="label">Metode bayar</p>
+      <div class="chips" id="f-metode"></div>
+      <div class="form-row">
+        <label class="field">
+          <span class="label">Tanggal</span>
+          <input type="date" id="f-tanggal">
+        </label>
+        <div class="date-quick">
+          <button data-day="0">Hari ini</button><button data-day="-1">Kemarin</button>
+        </div>
+      </div>
+      <label class="field">
+        <span class="label">Catatan <em>(opsional)</em></span>
+        <input id="f-catatan" maxlength="200" placeholder="mis. 3 kaos polos, a.n. Bu Rina" autocomplete="off">
+      </label>
+      <div class="form-actions">
+        <button class="btn ghost" id="f-again">Simpan + Lagi</button>
+        <button class="btn primary" id="f-save">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Detail transaksi -->
+  <div class="sheet" id="sheet-detail" role="dialog" aria-modal="true" hidden>
+    <div class="sheet-backdrop" data-close></div>
+    <div class="sheet-panel" id="detail-panel"></div>
+  </div>
+
+  <!-- Dialog konfirmasi -->
+  <div class="dialog" id="dialog" role="alertdialog" aria-modal="true" hidden>
+    <div class="dialog-backdrop"></div>
+    <div class="dialog-card">
+      <h3 id="dialog-title"></h3>
+      <p id="dialog-text"></p>
+      <div class="dialog-actions">
+        <button class="btn ghost" id="dialog-cancel">Batal</button>
+        <button class="btn danger" id="dialog-ok">Ya</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="chart-tip hidden" id="chart-tip"></div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
